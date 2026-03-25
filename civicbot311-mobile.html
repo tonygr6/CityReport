@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CivicBot 311</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#0a0f1e;color:#e8f0fe;font-family:system-ui,sans-serif;font-size:14px;}
+.header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #1e2d45;position:sticky;top:0;background:#0a0f1e;z-index:50;}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,#00d4ff,#0055ff);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.live{font-size:10px;color:#00ff88;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.25);padding:3px 8px;border-radius:20px;}
+.tabs{display:flex;border-bottom:1px solid #1e2d45;background:#0a0f1e;}
+.tab{flex:1;padding:11px 4px;text-align:center;cursor:pointer;font-size:12px;color:#6b7a99;border-bottom:2px solid transparent;}
+.tab.on{color:#00d4ff;border-bottom-color:#00d4ff;}
+.view{display:none;padding:16px;}
+.view.on{display:block;}
+.kgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px;}
+.kcard{background:#111827;border:1px solid #1e2d45;border-radius:10px;padding:12px;border-top:3px solid var(--c);}
+.klabel{font-size:10px;color:#6b7a99;text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px;}
+.kval{font-size:26px;font-weight:800;color:var(--c);line-height:1;}
+.panel{background:#111827;border:1px solid #1e2d45;border-radius:10px;overflow:hidden;margin-bottom:14px;}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid #1e2d45;font-weight:700;font-size:13px;}
+.filters{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid #1e2d45;flex-wrap:wrap;}
+.fbtn{padding:3px 10px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid #1e2d45;background:transparent;color:#6b7a99;}
+.fbtn.on{border-color:#00d4ff;color:#00d4ff;background:rgba(0,212,255,0.08);}
+.rrow{display:flex;flex-direction:column;padding:10px 14px;border-bottom:1px solid rgba(30,45,69,0.35);}
+.rrow:last-child{border-bottom:none;}
+.rrow-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.folio{font-family:monospace;font-size:11px;color:#00d4ff;}
+.tipo{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+.rrow-bot{display:flex;justify-content:space-between;align-items:center;}
+.addr{font-size:11px;color:#6b7a99;}
+.sbadge{display:inline-block;padding:3px 9px;border-radius:4px;font-size:11px;cursor:pointer;font-weight:600;}
+.hora{font-family:monospace;font-size:10px;color:#6b7a99;}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;padding:0 14px;}
+.bar-name{font-size:11px;width:64px;flex-shrink:0;}
+.bar-track{flex:1;height:5px;background:#1e2d45;border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;background:linear-gradient(90deg,#00d4ff,#ff6b35);border-radius:3px;}
+.bar-n{font-size:10px;color:#6b7a99;width:18px;text-align:right;}
+.feed-item{display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid rgba(30,45,69,0.3);}
+.feed-item:last-child{border-bottom:none;}
+.fdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+.fmsg{font-size:11px;line-height:1.4;}
+.ftime{font-size:10px;color:#6b7a99;margin-top:1px;}
+/* WHATSAPP */
+.wa-phone{background:#111827;border:1px solid #1e2d45;border-radius:16px;overflow:hidden;}
+.wa-hdr{background:#075e54;padding:10px 14px;display:flex;align-items:center;gap:10px;}
+.wa-av{width:34px;height:34px;background:linear-gradient(135deg,#00d4ff,#0055ff);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.wa-msgs{background:#0b141a;min-height:300px;max-height:300px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:7px;}
+.msg-wrap{max-width:85%;}
+.msg-wrap.bot{align-self:flex-start;}
+.msg-wrap.user{align-self:flex-end;}
+.msg-bubble{padding:7px 11px;font-size:12px;line-height:1.5;color:#e9edef;}
+.msg-wrap.bot .msg-bubble{background:#202c33;border-radius:8px 8px 8px 2px;}
+.msg-wrap.user .msg-bubble{background:#005c4b;border-radius:8px 8px 2px 8px;}
+.msg-opts{margin-top:6px;display:flex;flex-direction:column;gap:3px;}
+.msg-opt{background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.25);border-radius:5px;padding:4px 9px;font-size:11px;color:#00d4ff;}
+.wa-bar{background:#202c33;padding:8px 12px;}
+.wa-fake-input{background:#2a3942;border-radius:16px;padding:7px 12px;font-size:11px;color:rgba(255,255,255,0.25);font-style:italic;}
+.wa-btns{display:flex;gap:8px;margin-top:10px;}
+.btn-green{flex:1;background:linear-gradient(135deg,#00a884,#00c49a);border:none;border-radius:8px;padding:10px;color:white;font-weight:600;cursor:pointer;font-size:12px;}
+.btn-gray{flex:1;background:#1a2235;border:1px solid #1e2d45;border-radius:8px;padding:10px;color:#6b7a99;cursor:pointer;font-size:12px;}
+.bstep{display:flex;gap:10px;padding:11px;background:#111827;border:1px solid #1e2d45;border-radius:10px;margin-bottom:8px;opacity:.35;transition:all .4s;}
+.bstep.on{opacity:1;border-color:#00d4ff;}
+.bstep-icon{font-size:20px;flex-shrink:0;}
+.bstep-title{font-weight:600;font-size:12px;margin-bottom:2px;}
+.bstep-desc{font-size:11px;color:#6b7a99;}
+.bstep-check{color:#00ff88;font-size:14px;margin-left:auto;flex-shrink:0;display:none;}
+.bstep.on .bstep-check{display:block;}
+/* PDF */
+.pdf{background:white;color:#1a1a2e;border-radius:12px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5);}
+.pdf-hdr{background:linear-gradient(135deg,#0a0f1e,#1a2235);color:white;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;}
+.pdf-title{font-weight:800;font-size:17px;}
+.pdf-sub{font-size:10px;opacity:.55;margin-top:3px;}
+.pdf-body{padding:16px 20px;}
+.pdf-kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.pdf-kcard{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;text-align:center;}
+.pdf-kn{font-size:22px;font-weight:800;}
+.pdf-kl{font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.4px;}
+.pdf-sec{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin-bottom:10px;color:#334155;}
+.pdf-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:12px;}
+.pdf-row:last-child{border-bottom:none;}
+.pdf-alert{background:#fefce8;border:1px solid #fde047;border-radius:8px;padding:10px;margin-top:12px;font-size:11px;color:#713f12;line-height:1.6;}
+.pdf-footer{background:#f8fafc;padding:8px 20px;font-size:10px;color:#94a3b8;display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;}
+/* TOAST */
+.toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#111827;border:1px solid #00d4ff;border-radius:10px;padding:10px 14px;font-size:12px;z-index:99;white-space:nowrap;box-shadow:0 4px 20px rgba(0,212,255,.2);display:none;}
+.toast.show{display:block;}
+.typing{align-self:flex-start;background:#202c33;border-radius:8px;padding:8px 12px;display:none;gap:4px;}
+.typing.show{display:flex;}
+.typing span{width:5px;height:5px;background:#6b7a99;border-radius:50%;animation:bounce 1.2s ease-in-out infinite;}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🏛️</div>
+    <span>Civic<span style="color:#00d4ff">Bot</span> 311</span>
+  </div>
+  <span class="live">● EN VIVO</span>
+</div>
+
+<div class="tabs">
+  <div class="tab on" onclick="showTab('dashboard',this)">📊 Dashboard</div>
+  <div class="tab" onclick="showTab('whatsapp',this)">💬 WhatsApp</div>
+  <div class="tab" onclick="showTab('reporte',this)">📄 Reporte</div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="view on" id="tab-dashboard">
+
+  <div class="kgrid">
+    <div class="kcard" style="--c:#00d4ff;grid-column:span 2;">
+      <div class="klabel">Total reportes hoy</div>
+      <div class="kval" id="kpi-total">47</div>
+    </div>
+    <div class="kcard" style="--c:#3b82f6">
+      <div class="klabel">💧 Fugas</div>
+      <div class="kval">14</div>
+    </div>
+    <div class="kcard" style="--c:#f59e0b">
+      <div class="klabel">🚧 Baches</div>
+      <div class="kval">18</div>
+    </div>
+    <div class="kcard" style="--c:#10b981">
+      <div class="klabel">🚦 Semáforos</div>
+      <div class="kval">8</div>
+    </div>
+    <div class="kcard" style="--c:#ef4444">
+      <div class="klabel">🚨 Seguridad</div>
+      <div class="kval">7</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ph">
+      📋 Reportes en tiempo real
+      <span style="font-size:10px;color:#6b7a99;font-weight:400">Toca el estatus</span>
+    </div>
+    <div class="filters">
+      <button class="fbtn on" onclick="filtrar('todos',this)">Todos</button>
+      <button class="fbtn" onclick="filtrar('fuga',this)">💧</button>
+      <button class="fbtn" onclick="filtrar('bache',this)">🚧</button>
+      <button class="fbtn" onclick="filtrar('semaforo',this)">🚦</button>
+      <button class="fbtn" onclick="filtrar('violencia',this)">🚨</button>
+    </div>
+    <div id="tabla"></div>
+  </div>
+
+  <div class="panel">
+    <div class="ph">🗺️ Incidencia por colonia</div>
+    <div style="padding:12px 0 4px">
+      <div class="bar-row"><span class="bar-name">Centro</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-n">21</span></div>
+      <div class="bar-row"><span class="bar-name">Satélite</span><div class="bar-track"><div class="bar-fill" style="width:76%"></div></div><span class="bar-n">16</span></div>
+      <div class="bar-row"><span class="bar-name">Hércules</span><div class="bar-track"><div class="bar-fill" style="width:57%"></div></div><span class="bar-n">12</span></div>
+      <div class="bar-row"><span class="bar-name">Lomas</span><div class="bar-track"><div class="bar-fill" style="width:38%"></div></div><span class="bar-n">8</span></div>
+      <div class="bar-row"><span class="bar-name">El Refugio</span><div class="bar-track"><div class="bar-fill" style="width:24%"></div></div><span class="bar-n">5</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ph">⚡ Actividad reciente</div>
+    <div class="feed-item"><div class="fdot" style="background:#ef4444"></div><div><div class="fmsg">Reporte urgente — Seguridad en Centro</div><div class="ftime">hace 2 min</div></div></div>
+    <div class="feed-item"><div class="fdot" style="background:#f59e0b"></div><div><div class="fmsg">BCH-2847 asignado a cuadrilla Obras Norte</div><div class="ftime">hace 8 min</div></div></div>
+    <div class="feed-item"><div class="fdot" style="background:#3b82f6"></div><div><div class="fmsg">FGA-1918 marcado como resuelto ✓</div><div class="ftime">hace 15 min</div></div></div>
+    <div class="feed-item"><div class="fdot" style="background:#10b981"></div><div><div class="fmsg">SMF-0440 resuelto por Tránsito</div><div class="ftime">hace 23 min</div></div></div>
+    <div class="feed-item"><div class="fdot" style="background:#3b82f6"></div><div><div class="fmsg">Alerta: 3 fugas activas en colonia Centro</div><div class="ftime">hace 31 min</div></div></div>
+  </div>
+</div>
+
+<!-- WHATSAPP -->
+<div class="view" id="tab-whatsapp">
+  <p style="font-size:12px;color:#6b7a99;margin-bottom:14px;">Presiona "Iniciar demo" para ver cómo reporta el ciudadano.</p>
+
+  <div class="wa-phone">
+    <div class="wa-hdr">
+      <div class="wa-av">🏛️</div>
+      <div>
+        <div style="font-weight:600;font-size:13px;">Municipio de Querétaro</div>
+        <div style="font-size:10px;opacity:.7;">✓ Verificado · en línea</div>
+      </div>
+    </div>
+    <div class="wa-msgs" id="wa-msgs">
+      <div style="text-align:center;font-size:11px;color:rgba(255,255,255,.18);padding-top:40px;">Presiona "Iniciar demo"</div>
+    </div>
+    <div class="wa-bar"><div class="wa-fake-input">Escribe un mensaje...</div></div>
+  </div>
+
+  <div class="wa-btns">
+    <button class="btn-green" id="btn-demo" onclick="runDemo()">▶ Iniciar demo</button>
+    <button class="btn-gray" onclick="resetDemo()">↺ Reiniciar</button>
+  </div>
+
+  <div style="margin-top:20px;">
+    <div style="font-weight:700;font-size:13px;margin-bottom:4px;">⚙️ Lo que pasa en el sistema</div>
+    <p style="font-size:11px;color:#6b7a99;margin-bottom:12px;">Cada mensaje activa esta cadena automática.</p>
+    <div class="bstep" id="bs0"><div class="bstep-icon">📱</div><div><div class="bstep-title">ManyChat recibe el mensaje</div><div class="bstep-desc">Captura tipo, dirección y foto.</div></div><div class="bstep-check">✓</div></div>
+    <div class="bstep" id="bs1"><div class="bstep-icon">🤖</div><div><div class="bstep-title">Claude API clasifica</div><div class="bstep-desc">Extrae tipo, colonia y dependencia.</div></div><div class="bstep-check">✓</div></div>
+    <div class="bstep" id="bs2"><div class="bstep-icon">🗄️</div><div><div class="bstep-title">Airtable registra y agrupa</div><div class="bstep-desc">Folio único + asignación automática.</div></div><div class="bstep-check">✓</div></div>
+    <div class="bstep" id="bs3"><div class="bstep-icon">📊</div><div><div class="bstep-title">Dashboard se actualiza</div><div class="bstep-desc">El funcionario ve el reporte en segundos.</div></div><div class="bstep-check">✓</div></div>
+    <div class="bstep" id="bs4"><div class="bstep-icon">✅</div><div><div class="bstep-title">Zapier notifica al ciudadano</div><div class="bstep-desc">WhatsApp automático al cambiar estatus.</div></div><div class="bstep-check">✓</div></div>
+  </div>
+</div>
+
+<!-- REPORTE -->
+<div class="view" id="tab-reporte">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <div>
+      <div style="font-weight:700;font-size:14px;">📄 Reporte diario</div>
+      <div style="font-size:11px;color:#6b7a99;margin-top:2px;">Automático cada 24 hrs por dependencia.</div>
+    </div>
+    <button onclick="toast('📧 Enviado a obras@queretaro.gob.mx')" style="background:linear-gradient(135deg,#00d4ff,#0055ff);border:none;border-radius:8px;padding:8px 12px;color:white;font-weight:600;cursor:pointer;font-size:12px;">📧 Enviar</button>
+  </div>
+
+  <div class="pdf">
+    <div class="pdf-hdr">
+      <div>
+        <div class="pdf-title">Reporte de Incidencias</div>
+        <div class="pdf-sub">Obras Públicas · 25 marzo 2026 · Querétaro</div>
+      </div>
+      <span style="font-size:26px;">🏛️</span>
+    </div>
+    <div class="pdf-body">
+      <div class="pdf-kgrid">
+        <div class="pdf-kcard"><div class="pdf-kn" style="color:#f59e0b">18</div><div class="pdf-kl">Total</div></div>
+        <div class="pdf-kcard"><div class="pdf-kn" style="color:#10b981">5</div><div class="pdf-kl">Resueltos</div></div>
+        <div class="pdf-kcard"><div class="pdf-kn" style="color:#3b82f6">8</div><div class="pdf-kl">En proceso</div></div>
+        <div class="pdf-kcard"><div class="pdf-kn" style="color:#ef4444">5</div><div class="pdf-kl">Pendientes</div></div>
+      </div>
+      <div class="pdf-sec">Reportes prioritarios</div>
+      <div class="pdf-row"><span style="font-weight:700">BCH-2847</span><span>Centro</span><span style="color:#ef4444;font-weight:600">⚠ Urgente</span></div>
+      <div class="pdf-row"><span style="font-weight:700">BCH-2831</span><span>Satélite</span><span style="color:#f59e0b;font-weight:600">◑ En proceso</span></div>
+      <div class="pdf-row"><span style="font-weight:700">BCH-2829</span><span>Hércules</span><span style="color:#f59e0b;font-weight:600">◑ En proceso</span></div>
+      <div class="pdf-row"><span style="font-weight:700">BCH-2821</span><span>Centro</span><span style="color:#10b981;font-weight:600">✓ Resuelto</span></div>
+      <div class="pdf-row"><span style="font-weight:700">BCH-2818</span><span>Lomas</span><span style="color:#94a3b8;font-weight:600">● Recibido</span></div>
+      <div class="pdf-alert"><b>⚠ Alerta preventiva:</b> Colonia Centro concentra el 44% de reportes esta semana. Recomendación: inspección preventiva de Av. Constitución entre Zaragoza y Corregidora.</div>
+    </div>
+    <div class="pdf-footer"><span>CivicBot 311 · civicbot311.mx</span><span>RPT-20260325-OBR</span></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// DATOS
+var reportes = [
+  {folio:"VIO-3012",tipo:"violencia",emoji:"🚨",label:"Seguridad",colonia:"Centro",calle:"Av. Constitución 180",hora:"14:47",status:"urgente"},
+  {folio:"BCH-2847",tipo:"bache",emoji:"🚧",label:"Bache",colonia:"Centro",calle:"Av. Constitución 340",hora:"14:32",status:"proceso"},
+  {folio:"FGA-1923",tipo:"fuga",emoji:"💧",label:"Fuga",colonia:"Satélite",calle:"Blvd. B. Quintana 88",hora:"14:18",status:"proceso"},
+  {folio:"SMF-0441",tipo:"semaforo",emoji:"🚦",label:"Semáforo",colonia:"Hércules",calle:"Tecnológico esq. 5 Mayo",hora:"13:55",status:"recibido"},
+  {folio:"FGA-1921",tipo:"fuga",emoji:"💧",label:"Fuga",colonia:"Centro",calle:"Zaragoza 210",hora:"13:41",status:"urgente"},
+  {folio:"BCH-2845",tipo:"bache",emoji:"🚧",label:"Bache",colonia:"Lomas",calle:"Av. del Parque 550",hora:"13:28",status:"recibido"},
+  {folio:"SMF-0440",tipo:"semaforo",emoji:"🚦",label:"Semáforo",colonia:"Satélite",calle:"Ejército Rep. 45",hora:"12:59",status:"resuelto"},
+  {folio:"BCH-2843",tipo:"bache",emoji:"🚧",label:"Bache",colonia:"El Refugio",calle:"Paseo del Refugio 120",hora:"12:44",status:"proceso"},
+];
+var statuses = {};
+reportes.forEach(function(r){statuses[r.folio]=r.status;});
+
+var tipoColor = {violencia:"#ef4444",bache:"#f59e0b",fuga:"#3b82f6",semaforo:"#10b981"};
+var statusInfo = {
+  recibido:{label:"● Recibido",color:"#6b7a99",bg:"rgba(107,122,153,0.15)"},
+  proceso:{label:"◑ En proceso",color:"#f59e0b",bg:"rgba(245,158,11,0.12)"},
+  resuelto:{label:"✓ Resuelto",color:"#00ff88",bg:"rgba(0,255,136,0.1)"},
+  urgente:{label:"⚠ Urgente",color:"#ef4444",bg:"rgba(239,68,68,0.12)"}
+};
+var nextStatus = {recibido:"proceso",proceso:"resuelto",resuelto:"recibido",urgente:"proceso"};
+var currentFilter = "todos";
+
+function renderTabla(){
+  var html = "";
+  reportes.forEach(function(r){
+    if(currentFilter !== "todos" && r.tipo !== currentFilter) return;
+    var s = statusInfo[statuses[r.folio]];
+    var c = tipoColor[r.tipo];
+    html += '<div class="rrow">';
+    html += '<div class="rrow-top">';
+    html += '<span class="folio">'+r.folio+'</span>';
+    html += '<span class="tipo" style="background:'+c+'20;color:'+c+'">'+r.emoji+' '+r.label+'</span>';
+    html += '</div>';
+    html += '<div class="rrow-bot">';
+    html += '<span class="addr">'+r.colonia+' · '+r.calle+'</span>';
+    html += '</div>';
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">';
+    html += '<span class="hora">'+r.hora+'</span>';
+    html += '<span class="sbadge" style="background:'+s.bg+';color:'+s.color+'" onclick="cycleStatus(\''+r.folio+'\')">'+s.label+'</span>';
+    html += '</div></div>';
+  });
+  document.getElementById("tabla").innerHTML = html;
+}
+
+function cycleStatus(folio){
+  var next = nextStatus[statuses[folio]];
+  statuses[folio] = next;
+  renderTabla();
+  if(next==="resuelto") toast("✅ WhatsApp enviado: reporte resuelto");
+  else if(next==="proceso") toast("🔧 WhatsApp enviado: reporte en proceso");
+}
+
+function filtrar(f, btn){
+  currentFilter = f;
+  document.querySelectorAll(".fbtn").forEach(function(b){b.classList.remove("on");});
+  btn.classList.add("on");
+  renderTabla();
+}
+
+function showTab(id, el){
+  document.querySelectorAll(".view").forEach(function(v){v.classList.remove("on");});
+  document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("on");});
+  document.getElementById("tab-"+id).classList.add("on");
+  el.classList.add("on");
+}
+
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(function(){t.classList.remove("show");},3200);
+}
+
+// WHATSAPP DEMO
+var waScript = [
+  {from:"bot",text:"Hola 👋 Soy el asistente del Municipio de Querétaro.\n\n¿Qué deseas reportar?",options:["1️⃣ Fuga de agua","2️⃣ Bache / Socavón","3️⃣ Semáforo roto","4️⃣ Violencia / Inseguridad"]},
+  {from:"user",text:"2️⃣ Bache / Socavón"},
+  {from:"bot",text:"🚧 ¿En qué calle y colonia está el bache?\n\nEscríbela o comparte tu ubicación 📍"},
+  {from:"user",text:"Av. Constitución 340, Centro"},
+  {from:"bot",text:"¿Puedes enviar una foto? Es opcional pero ayuda mucho 📸"},
+  {from:"user",text:"🖼️ [Foto adjunta: bache.jpg]"},
+  {from:"bot",text:"✅ ¡Reporte registrado!\n\n📋 Folio: BCH-2847\n📍 Av. Constitución 340, Centro\n🏢 Asignado a: Obras Públicas\n⏱ Respuesta: 72 hrs\n\n¡Gracias por mejorar tu ciudad! 🙌"},
+];
+var waRunning = false;
+
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+async function runDemo(){
+  if(waRunning) return;
+  waRunning = true;
+  document.getElementById("btn-demo").textContent = "⏳ Ejecutando...";
+  var container = document.getElementById("wa-msgs");
+  container.innerHTML = "";
+  for(var i=0;i<5;i++) document.getElementById("bs"+i).classList.remove("on");
+
+  for(var i=0;i<waScript.length;i++){
+    var step = waScript[i];
+    await sleep(step.from==="bot" ? 1000 : 1500);
+
+    var wrap = document.createElement("div");
+    wrap.className = "msg-wrap " + step.from;
+
+    var bubble = document.createElement("div");
+    bubble.className = "msg-bubble";
+    bubble.innerHTML = step.text.replace(/\n/g,"<br>");
+
+    if(step.options){
+      var opts = document.createElement("div");
+      opts.className = "msg-opts";
+      step.options.forEach(function(o){
+        var d = document.createElement("div");
+        d.className = "msg-opt";
+        d.textContent = o;
+        opts.appendChild(d);
+      });
+      bubble.appendChild(opts);
+    }
+
+    wrap.appendChild(bubble);
+    container.appendChild(wrap);
+    container.scrollTop = 9999;
+
+    var bIdx = Math.min(Math.floor(i*5/waScript.length), 4);
+    for(var j=0;j<=bIdx;j++) document.getElementById("bs"+j).classList.add("on");
+  }
+  for(var j=0;j<5;j++) document.getElementById("bs"+j).classList.add("on");
+  waRunning = false;
+  document.getElementById("btn-demo").textContent = "▶ Iniciar demo";
+  toast("🎉 Demo completo — BCH-2847 registrado");
+}
+
+function resetDemo(){
+  waRunning = false;
+  document.getElementById("wa-msgs").innerHTML = '<div style="text-align:center;font-size:11px;color:rgba(255,255,255,.18);padding-top:40px;">Presiona "Iniciar demo"</div>';
+  for(var i=0;i<5;i++) document.getElementById("bs"+i).classList.remove("on");
+  document.getElementById("btn-demo").textContent = "▶ Iniciar demo";
+}
+
+// KPI LIVE
+setInterval(function(){
+  if(Math.random()>.65){
+    var el = document.getElementById("kpi-total");
+    el.textContent = parseInt(el.textContent)+1;
+  }
+},7000);
+
+renderTabla();
+</script>
+</body>
+</html>
